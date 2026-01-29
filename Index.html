@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Family Expense Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+    .overlay {
+      background-color: rgba(255, 255, 255, 0.9);
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 1000px;
+      margin: auto;
+    }
+    h1 {
+      text-align: center;
+      color: #444;
+    }
+    select, input[type="number"], button {
+      padding: 5px;
+      margin: 5px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid #bbb;
+      text-align: center;
+    }
+    th {
+      background-color: #d9edf7;
+    }
+    tfoot td {
+      font-weight: bold;
+      background-color: #fcf8e3;
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay">
+    <h1>Family Expense Tracker</h1>
+
+    <label for="themeSelect">Theme:</label>
+    <select id="themeSelect">
+      <option value="finance">Finance</option>
+      <option value="family">Family</option>
+      <option value="abstract">Minimal Abstract</option>
+    </select>
+
+    <label for="yearSelect">Year:</label>
+    <select id="yearSelect"></select>
+
+    <label for="monthSelect">Month:</label>
+    <select id="monthSelect"></select>
+
+    <button id="prevMonth">Previous Month</button>
+    <button id="nextMonth">Next Month</button>
+    <button id="saveBtn">Save Data</button>
+
+    <table id="expenseTable">
+      <thead>
+        <tr>
+          <th>S.No</th>
+          <th>Amenities</th>
+          <th>Amount (₹)</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="expenseBody"></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="2">Total</td>
+          <td id="totalAmount">0</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td colspan="2">Amount Yet to Pay</td>
+          <td id="yetToPay">0</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td colspan="2">Amount Paid</td>
+          <td id="amountPaid">0</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <script>
+    const yearSelect = document.getElementById("yearSelect");
+    const monthSelect = document.getElementById("monthSelect");
+    const themeSelect = document.getElementById("themeSelect");
+
+    const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+    for (let y = 2026; y <= 2099; y++) {
+      yearSelect.innerHTML += `<option value="${y}">${y}</option>`;
+    }
+
+    months.forEach(m => {
+      monthSelect.innerHTML += `<option value="${m}">${m}</option>`;
+    });
+
+    function defaultExpenses() {
+      return [
+        { amenity: "Rent", amount: 0, status: "Yet to Pay" },
+        { amenity: "Maintenance", amount: 0, status: "Yet to Pay" },
+        { amenity: "Van", amount: 0, status: "Yet to Pay" },
+        { amenity: "Tuition Fee", amount: 0, status: "Yet to Pay" },
+        { amenity: "Silambam", amount: 0, status: "Yet to Pay" },
+        { amenity: "MF for Kids", amount: 0, status: "Yet to Pay" }
+      ];
+    }
+
+    let currentExpenses = defaultExpenses();
+
+    function getKey() {
+      return `${yearSelect.value}-${monthSelect.value}`;
+    }
+
+    function loadExpenses() {
+      const saved = localStorage.getItem(getKey());
+      currentExpenses = saved ? JSON.parse(saved) : defaultExpenses();
+      renderExpenses();
+    }
+
+    function saveExpenses() {
+      localStorage.setItem(getKey(), JSON.stringify(currentExpenses));
+      alert("Data saved!");
+    }
+
+    function renderExpenses() {
+      const tbody = document.getElementById("expenseBody");
+      tbody.innerHTML = "";
+      let total = 0, yetToPay = 0, amountPaid = 0;
+
+      currentExpenses.forEach((item, i) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${i + 1}</td>
+          <td>${item.amenity}</td>
+          <td><input type="number" min="0" value="${item.amount}" data-i="${i}" class="amount" /></td>
+          <td>
+            <select data-i="${i}" class="status">
+              <option${item.status === "Paid" ? " selected" : ""}>Paid</option>
+              <option${item.status === "Yet to Pay" ? " selected" : ""}>Yet to Pay</option>
+              <option${item.status === "Pending from Last Month" ? " selected" : ""}>Pending from Last Month</option>
+            </select>
+          </td>
+        `;
+        tbody.appendChild(row);
+        total += Number(item.amount);
+        if (item.status === "Paid") amountPaid += Number(item.amount);
+        else yetToPay += Number(item.amount);
+      });
+
+      document.getElementById("totalAmount").textContent = total;
+      document.getElementById("yetToPay").textContent = yetToPay;
+      document.getElementById("amountPaid").textContent = amountPaid;
+
+      document.querySelectorAll(".amount").forEach(input => {
+        input.addEventListener("change", () => {
+          currentExpenses[input.dataset.i].amount = input.value;
+          renderExpenses();
+        });
+      });
+
+      document.querySelectorAll(".status").forEach(select => {
+        select.addEventListener("change", () => {
+          currentExpenses[select.dataset.i].status = select.value;
+          renderExpenses();
+        });
+      });
+    }
+
+    // Theme selector with stable family/house images
+    function applyTheme(theme) {
+      let url = "";
+      if (theme === "finance") url = "https://images.unsplash.com/photo-1521540216272-a50305cd4421?auto=format&fit=crop&w=1600&q=80";
+      if (theme === "family") url = "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=1600&q=80"; // family in front of house
+      if (theme === "abstract") url = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80";
+      document.body.style.backgroundImage = `url('${url}')`;
+    }
+
+    themeSelect.addEventListener("change", () => {
+      applyTheme(themeSelect.value);
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", saveExpenses);
+
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      let i = months.indexOf(monthSelect.value);
+      if (i > 0) {
+        monthSelect.value = months[i - 1];
+        loadExpenses();
+      }
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      let i = months.indexOf(monthSelect.value);
+      if (i < months.length - 1) {
+        monthSelect.value = months[i + 1];
+        loadExpenses();
+      }
+    });
+
+    yearSelect.addEventListener("change", loadExpenses);
+    monthSelect.addEventListener("change", loadExpenses);
+
+    yearSelect.value = "2026";
+    monthSelect.value = "January";
+    applyTheme("family"); // default theme set to Family
+    loadExpenses();
+  </script>
+</body>
+</html>
